@@ -6,6 +6,7 @@
 require("./bootstrap/env");
 const mysql = require("mysql2/promise");
 const { issueNode } = require("./clients/registrarClient");
+const { assertOwnerPrincipalConsistent } = require("./ownerPrincipal");
 
 const passwordRaw = process.env.DB_PASSWORD || process.env.DB_PASS || "";
 const password = String(passwordRaw).trim();
@@ -137,6 +138,14 @@ async function upsertNode(owner_slug, source_url, owner_id) {
       `upsertNode: Registrar issueNode() did not return a nodeId. Response: ${JSON.stringify(result)}`
     );
   }
+
+  // Canonical owner identity: never write a node issued to a different
+  // Registrar principal under this local owner (ANR-003 reconciliation).
+  await assertOwnerPrincipalConsistent(
+    (sql, params) => pool.query(sql, params),
+    issuePayload.owner_id,
+    result.ownerPrincipalId
+  );
 
   try {
     await pool.query(
