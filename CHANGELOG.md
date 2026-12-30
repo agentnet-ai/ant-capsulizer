@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### ANR-004 — issuance by canonical owner principal
+
+- Node issuance (`upsertNode` and `ensureNode`) requires the local owner to
+  be bound to a Registrar principal (`OWNER_PRINCIPAL_UNBOUND`). It asserts
+  that principal to the Registrar (`owner_principal_id`; another owner's key
+  is refused with `OWNER_SCOPE_MISMATCH`), verifies the issued principal
+  (`OWNER_PRINCIPAL_MISMATCH`), and records it on the node row. No numeric
+  owner id is sent to the Registrar.
+- Optional `ANT_WORKER_OWNER_PRINCIPAL_ID`: must equal the binding
+  (`OWNER_PRINCIPAL_CONFIG_MISMATCH`).
+- `ensureNode` previously skipped the principal check; fixed.
+
 ### ANR-003 reconciliation — canonical owner identity
 
 - Before writing a resolver node row for a newly issued node, the capsulizer

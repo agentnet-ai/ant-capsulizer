@@ -8,7 +8,7 @@ const IORedis = require('ioredis');
 
 const ANT_WORKER_OWNER_SLUG = process.env.ANT_WORKER_OWNER_SLUG || "ant-worker";
 const OWNER_ID_DISCOVERY_HINT =
-  "Set ANT_WORKER_OWNER_ID (discover via registrar GET /v1/owners/ant-worker)";
+  "Set ANT_WORKER_OWNER_ID to the RESOLVER's local owners.owner_id (ant-resolver-public: node scripts/owner-principal.js --list), bound to its Registrar owner principal. Never use the Registrar's numeric owner id.";
 
 function ownerSlugForPublish() {
   return ANT_WORKER_OWNER_SLUG;

@@ -44,7 +44,7 @@ const ANT_WORKER_OWNER_SLUG = process.env.ANT_WORKER_OWNER_SLUG || "ant-worker";
 const ANT_WORKER_OWNER_ID_RAW =
   process.env.ANT_WORKER_OWNER_ID || process.env.OWNER_ID || process.env.DEFAULT_OWNER_ID;
 const OWNER_ID_DISCOVERY_HINT =
-  "Set ANT_WORKER_OWNER_ID (discover via registrar GET /v1/owners/ant-worker)";
+  "Set ANT_WORKER_OWNER_ID to the RESOLVER's local owners.owner_id (ant-resolver-public: node scripts/owner-principal.js --list), bound to its Registrar owner principal. Never use the Registrar's numeric owner id.";
 
 const LOG_PATH = "./crawler.log";
 const SNAPSHOT_DIR = "./snapshots";

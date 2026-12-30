@@ -6,7 +6,9 @@
 require("./bootstrap/env");
 const mysql = require("mysql2/promise");
 const { issueNode } = require("./clients/registrarClient");
-const { assertOwnerPrincipalConsistent } = require("./ownerPrincipal");
+const { issueBoundNode } = require("./ownerPrincipal");
+
+const poolQuery = (sql, params) => pool.query(sql, params);
 
 const passwordRaw = process.env.DB_PASSWORD || process.env.DB_PASS || "";
 const password = String(passwordRaw).trim();
@@ -125,32 +127,17 @@ async function upsertNode(owner_slug, source_url, owner_id) {
     return rows[0].id;
   }
 
-  // Node doesn't exist — issue a UUID from the Registrar
-  const issuePayload = {
-    owner_id: Number(owner_id),
-  };
-  if (owner_slug) issuePayload.owner_slug = owner_slug;
-  console.log(`[upsertNode] issuing URL node with owner_id=${issuePayload.owner_id}, url=${source_url}`);
-  const result = await issueNode(issuePayload);
-  const nodeId = result.nodeId;
-  if (!nodeId) {
-    throw new Error(
-      `upsertNode: Registrar issueNode() did not return a nodeId. Response: ${JSON.stringify(result)}`
-    );
-  }
-
-  // Canonical owner identity: never write a node issued to a different
-  // Registrar principal under this local owner (ANR-003 reconciliation).
-  await assertOwnerPrincipalConsistent(
-    (sql, params) => pool.query(sql, params),
-    issuePayload.owner_id,
-    result.ownerPrincipalId
-  );
+  // Node doesn't exist — issue it at the Registrar for this owner's canonical
+  // principal (ANR-004, src/ownerPrincipal.js). owner_id is the resolver's
+  // local owner and is never sent to the Registrar.
+  const localOwnerId = Number(owner_id);
+  console.log(`[upsertNode] issuing URL node for local owner_id=${localOwnerId}, url=${source_url}`);
+  const { nodeId, ownerPrincipalId } = await issueBoundNode(poolQuery, localOwnerId, issueNode);
 
   try {
     await pool.query(
-      `INSERT INTO nodes (id, node_uri, source_url, domain, owner_slug, owner_id) VALUES (?, ?, ?, ?, ?, ?)`,
-      [nodeId, node_uri, source_url, domain, owner_slug || null, issuePayload.owner_id]
+      `INSERT INTO nodes (id, node_uri, source_url, domain, owner_slug, owner_id, registrar_owner_principal_id) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [nodeId, node_uri, source_url, domain, owner_slug || null, localOwnerId, ownerPrincipalId]
     );
   } catch (err) {
     const msg = String(err?.message || "");
@@ -204,19 +191,12 @@ async function ensureNode(node_uri, meta = {}) {
     return rows[0].id;
   }
 
-  const issuePayload = { owner_id: ownerId };
-  if (meta.owner_slug) issuePayload.owner_slug = meta.owner_slug;
-  const result = await issueNode(issuePayload);
-  const nodeId = result.nodeId;
-  if (!nodeId) {
-    throw new Error(
-      `ensureNode: Registrar issueNode() did not return a nodeId. Response: ${JSON.stringify(result)}`
-    );
-  }
+  // Same authoritative path as upsertNode (ANR-004).
+  const { nodeId, ownerPrincipalId } = await issueBoundNode(poolQuery, ownerId, issueNode);
 
   await pool.query(
-    `INSERT INTO nodes (id, node_uri, source_url, domain, owner_slug, owner_id) VALUES (?, ?, ?, ?, ?, ?)`,
-    [nodeId, node_uri, meta.source_url || null, meta.domain || null, meta.owner_slug || null, ownerId]
+    `INSERT INTO nodes (id, node_uri, source_url, domain, owner_slug, owner_id, registrar_owner_principal_id) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [nodeId, node_uri, meta.source_url || null, meta.domain || null, meta.owner_slug || null, ownerId, ownerPrincipalId]
   );
 
   return nodeId;

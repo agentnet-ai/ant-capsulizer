@@ -4,8 +4,9 @@
 // (ant-registrar ANR-002). The key is read from REGISTRAR_API_KEY in the
 // environment (.env, which is git-ignored) and sent as
 // `Authorization: Bearer antrk_<key_id>_<secret>`. The key decides which owner
-// a node is issued for: owner_id in the payload must name the same owner, or
-// the registrar rejects the request with 403 OWNER_SCOPE_MISMATCH.
+// a node is issued for. The payload asserts that owner's canonical principal
+// (owner_principal_id, ANR-004); a mismatch is rejected with 403
+// OWNER_SCOPE_MISMATCH. No numeric owner id is sent.
 //
 // The key is never logged or included in error messages. Read endpoints are
 // public and are called without it.

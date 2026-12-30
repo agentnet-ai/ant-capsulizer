@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const http = require("node:http");
 
+const P = "7b0e2f1a-3c4d-4e5f-8a6b-0c1d2e3f4a5b"; // canonical owner principal (ANR-004)
 const VALID_KEY = `antrk_${"a1".repeat(12)}_${"S".repeat(43)}`;
 const seen = [];
 let reply = { status: 201, body: { nodeId: "7a710000-0000-4000-8000-0000000000aa", ownerId: 7, state: "Active" } };
@@ -33,13 +34,13 @@ test.beforeEach(() => {
 });
 
 test("authorized issuance sends the configured key as a Bearer credential", async () => {
-  const result = await client.issueNode({ owner_id: 7 });
+  const result = await client.issueNode({ owner_principal_id: P });
   assert.equal(result.nodeId, "7a710000-0000-4000-8000-0000000000aa");
   assert.equal(seen.length, 1);
   assert.equal(seen[0].method, "POST");
   assert.equal(seen[0].url, "/nodes");
   assert.equal(seen[0].authorization, `Bearer ${VALID_KEY}`);
-  assert.deepEqual(seen[0].body, { owner_id: 7 });
+  assert.deepEqual(seen[0].body, { owner_principal_id: P });
 });
 
 test("issuance without a payload still authenticates (owner comes from the key)", async () => {
@@ -51,7 +52,7 @@ test("missing key fails before any request and names the setting, not a secret",
   for (const value of [undefined, "", "   "]) {
     if (value === undefined) delete process.env.REGISTRAR_API_KEY;
     else process.env.REGISTRAR_API_KEY = value;
-    await assert.rejects(client.issueNode({ owner_id: 7 }), /REGISTRAR_API_KEY is not set/);
+    await assert.rejects(client.issueNode({ owner_principal_id: P }), /REGISTRAR_API_KEY is not set/);
   }
   assert.equal(seen.length, 0);
 });
@@ -70,7 +71,7 @@ test("malformed or wrong-type keys fail before any request and are not echoed", 
 
 test("a key the registrar rejects surfaces 401 with its code and no key material", async () => {
   reply = { status: 401, body: { error: "A valid owner-bound registrar key is required", code: "REGISTRAR_AUTH_REQUIRED" } };
-  await assert.rejects(client.issueNode({ owner_id: 7 }), (err) => {
+  await assert.rejects(client.issueNode({ owner_principal_id: P }), (err) => {
     assert.equal(err.status, 401);
     assert.equal(err.code, "REGISTRAR_AUTH_REQUIRED");
     assert.ok(!err.message.includes(VALID_KEY));
@@ -80,7 +81,7 @@ test("a key the registrar rejects surfaces 401 with its code and no key material
 
 test("cross-owner issuance (payload owner differs from the key) surfaces 403 OWNER_SCOPE_MISMATCH", async () => {
   reply = { status: 403, body: { error: "request owner does not match the authenticated registrar key", code: "OWNER_SCOPE_MISMATCH" } };
-  await assert.rejects(client.issueNode({ owner_id: 99 }), (err) => {
+  await assert.rejects(client.issueNode({ owner_principal_id: P }), (err) => {
     assert.equal(err.status, 403);
     assert.equal(err.code, "OWNER_SCOPE_MISMATCH");
     return true;

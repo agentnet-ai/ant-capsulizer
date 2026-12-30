@@ -46,7 +46,8 @@ Run commands:
 Runtime configuration is read from `.env`, with starter values in `.env.example`.
 
 - `ANT_WORKER_OWNER_ID` is required and must be a positive integer for seed/worker publish flows.
-- `ANT_WORKER_OWNER_ID` is a local (numeric) owner key. The canonical owner identity is the Registrar's `ownerPrincipalId`; when that local owner is bound to it (ant-resolver-public `scripts/owner-principal.js --bind`), nodes issued to any other principal are refused.
+- `ANT_WORKER_OWNER_ID` is the resolver's local (numeric) owner key, never the Registrar's. The canonical owner identity is the Registrar's `ownerPrincipalId`. The local owner **must** be bound to it (ant-resolver-public `scripts/owner-principal.js --bind`): nodes are issued by asserting that principal, and an unbound owner is refused (`OWNER_PRINCIPAL_UNBOUND`).
+- `ANT_WORKER_OWNER_PRINCIPAL_ID` (optional): the expected principal; issuance refuses if the binding differs.
 - Discover it from registrar: `curl -s http://localhost:4002/v1/owners/ant-worker`
 
 ## Status

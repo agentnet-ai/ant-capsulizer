@@ -7,7 +7,7 @@ const { parseRequiredOwnerId, buildSeedJobPayload } = require("../src/seed");
 test("parseRequiredOwnerId throws when owner id missing", () => {
   assert.throws(
     () => parseRequiredOwnerId(undefined),
-    /Set ANT_WORKER_OWNER_ID \(discover via registrar GET \/v1\/owners\/ant-worker\)/,
+    /Set ANT_WORKER_OWNER_ID to the RESOLVER's local owners\.owner_id[\s\S]*Never use the Registrar's numeric owner id/,
   );
 });
 
